@@ -16,6 +16,38 @@ export default function SocketConnection() {
         categories: []
     })
     const [gameStarted, setGameStarted] = useState(false);
+
+    const [question, setQuestion] = useState(null);
+    const [showAnswer, setShowAnswer] = useState(false);
+
+    const [gameOver, setGameOver] = useState(false);
+    const [leaderboard, setLeaderboard] = useState([]);
+
+
+
+    socket.on("new-question", (data) => {
+        setQuestion(data);
+        setShowAnswer(false);
+    });
+
+    socket.on("question-ended", ({ correctIndex, players }) => {
+        setShowAnswer(correctIndex);
+        setPlayers(players);
+    });
+
+    socket.on("game-over", ({ leaderboard }) => {
+        setLeaderboard(leaderboard);
+        setGameOver(true);
+        setQuestion(null);
+    });
+
+    const submitAnswer = (index) => {
+        socket.emit("submit-answer", { roomCode, answerIndex: index })
+    }
+
+
+
+
     useEffect(() => {
         socket.connect()
 
@@ -79,6 +111,8 @@ export default function SocketConnection() {
             if (res.error) alert(res.error)
         })
     }
+
+    // render the ui
     if (!joined) {
         return (
             <main>
@@ -100,6 +134,57 @@ export default function SocketConnection() {
             </main>
         )
     }
+
+    if (question) {
+        return (
+            <main style={{ padding: 40 }}>
+                <h2>Question {question.index}</h2>
+                <h3>{question.question}</h3>
+
+                {question.options.map((opt, i) => (
+                    <button
+                        key={i}
+                        onClick={() => submitAnswer(i)}
+                        disabled={showAnswer !== false}
+                    >
+                        {opt}
+                    </button>
+                ))}
+
+                {showAnswer !== false && (
+                    <p>Correct Answer: {question.options[showAnswer]}</p>
+                )}
+
+                <h4>Scores</h4>
+                <ul>
+                    {players.map(p => (
+                        <li key={p.id}>{p.name} — {p.score}</li>
+                    ))}
+                </ul>
+            </main>
+        );
+    }
+
+    if (gameOver) {
+        return (
+            <main style={{ padding: 40 }}>
+                <h1>🏆 Game Over</h1>
+
+                <h2>Winner: {leaderboard[0].name}</h2>
+
+                <h3>Final Rankings</h3>
+                <ol>
+                    {leaderboard.map((player, index) => (
+                        <li key={player.id}>
+                            #{index + 1} {player.name} — {player.score} pts
+                        </li>
+                    ))}
+                </ol>
+            </main>
+        );
+    }
+
+
 
     return (
         <main style={{ padding: 40 }}>
@@ -123,7 +208,7 @@ export default function SocketConnection() {
                     </label>
 
                     <h4>Cateogeries</h4>
-                    {["general_knowledge ", "history ", "geography ", "math ", "science ", "bollywood "].map((cat) => (
+                    {["gk ", "history ", "geography ", "math ", "science ", "bollywood "].map((cat) => (
                         <button key={cat} onClick={() => { toggleCategory(cat) }}>{cat}</button>
                     ))}
                     <br /><br />
@@ -133,4 +218,6 @@ export default function SocketConnection() {
             )}
         </main>
     )
+
+
 }
