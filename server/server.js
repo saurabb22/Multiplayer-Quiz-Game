@@ -2,12 +2,35 @@ import express from "express"
 import http from "http"
 import { Server } from "socket.io"
 import cors from "cors"
+import { question } from "./question"
 
 const app = express()
 app.use(cors())
 
 const server = http.createServer(app)
 
+// room = {
+//   players: [],
+//   settings,
+//   status,
+//   currentQuestionIndex: 0,
+//   selectedQuestions: [],
+//   timer: null,
+//   answeredPlayers: []
+// }
+
+
+
+// rooms = {
+//   ROOM123: {
+//     hostId: "socketId",
+//     players: [
+//       { id: "socketId", name: "A", score: 0 }
+//     ],
+//     settings: null,
+//     status: "waiting"
+//   }
+// };
 const rooms = {}
 function generateRoomCode() {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -19,6 +42,12 @@ const io = new Server(server, {
         methods: ["GET", "POST"]
     }
 })
+
+function getQuestionsByCategory(categories) {
+  if (!categories || categories.length === 0) return question;
+
+  return question.filter(q => categories.includes(q.category));
+}
 
 io.on("connection", (socket) => {
     console.log("User connected:", socket.id)
@@ -32,7 +61,7 @@ io.on("connection", (socket) => {
             status: "waiting"
         }
         socket.join(roomCode);
-        callback({ roomCode, isHost: "true", players: rooms[roomCode].players })
+        callback({ roomCode, isHost: true, players: rooms[roomCode].players })
     })
 
     
@@ -54,6 +83,36 @@ io.on("connection", (socket) => {
         io.to(roomCode).emit("room-update", room.players);
         callback({ roomCode, isHost: "false", players: room.players })
         console.log(`${name} joined room ${roomCode}`);
+    })
+
+    socket.on("set-settings",({roomCode, settings},callback)=>{
+        const room = rooms[roomCode];
+        if(!room) return callback({error:"Room not found."})
+        if(room.hostId !== socket.id) return callback({error:"only host can change settings"})
+        
+        room.settings = settings;
+        io.to(roomCode).emit("setting-updated",settings);
+        callback({success:true})
+    })
+
+    socket.on("start-game",({roomCode},callback)=>{
+        const room = rooms[roomCode];
+        if(!room) return callback({error:"Room not found."})
+        if(room.hostId !== socket.id) return callback({error:"only host can start game"})
+        if (!room.settings) return callback({ error: "Set game settings first" });
+
+        const filtered = getQuestionsByCategory(room.settings.categories)
+        room.selectedQuestions = filtered
+
+        room.currentQuestionIndex = 0
+
+        room.status = "playing";
+
+        io.to(roomCode).emit("game-started",{
+            settings:room.settings
+        })
+
+        callback({success:true})
     })
 
     socket.on("disconnect", () => {
