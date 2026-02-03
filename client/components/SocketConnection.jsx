@@ -27,62 +27,9 @@ export default function SocketConnection() {
     const [correctAnswerIndex, setCorrectAnswerIndex] = useState(null);
 
 
-
-
-    // const submitAnswer = (index) => {
-    //     socket.emit("submit-answer", { roomCode, answerIndex: index })
-    // }
-
     const submitAnswer = (index) => {
         socket.emit("submit-answer", { roomCode, answerIndex: index });
     };
-
-
-
-
-    // useEffect(() => {
-    //     socket.connect()
-
-    //     socket.on("room-update", (players) => {
-    //         setPlayers(players)
-    //     })
-
-    //     socket.on("room-closed", () => {
-    //         alert("host left. Room closed.")
-    //         window.location.reload()
-    //     })
-
-    //     socket.on("setting-updated", (settings) => {
-    //         setSettings(settings)
-    //     })
-
-    //     // socket.on("game-started", () => {
-    //     //     setGameStarted(true)
-    //     // })
-
-    //     socket.on("new-question", (data) => {
-    //         setQuestion(data);
-    //         setShowAnswer(false);
-    //     });
-
-    //     socket.on("question-ended", ({ correctIndex, players }) => {
-    //         setShowAnswer(false);
-    //         setPlayers(players);
-    //     });
-
-    //     socket.on("game-over", ({ leaderboard }) => {
-    //         setLeaderboard(leaderboard);
-    //         setGameOver(true);
-    //         setQuestion(null);
-    //     });
-
-
-    //     return () => {
-    //         socket.off("settings-updated");
-    //         socket.off("game-started");
-    //         socket.disconnect()
-    //     }
-    // }, [])
 
 
     useEffect(() => {
