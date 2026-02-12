@@ -9,5 +9,4 @@ https://chatgpt.com/c/697c7818-6a84-8321-9b37-9892c9cabc95
 
 # project idea
 
-
 > create first MVP (Minimum Viable Product)
